@@ -53,6 +53,7 @@ MAX_WORKERS = int(config('MAX_WORKERS', default='10'))
 # switch on scrapli debug logging into a file (switched off by default)
 SCRAPLI_DEBUG_LOG = config('SCRAPLI_DEBUG_LOG', default='False') == 'True'
 
+
 family_to_platform = {
     'IOS': 'cisco_iosxe',
     'IOS XE': 'cisco_iosxe',
@@ -519,7 +520,7 @@ def get_show_version(ip, login, passw):
     response = ''
 
     try:
-        with GenericDriver(**my_device, comms_prompt_pattern=r"^\S{0,700}[#>$~@:\]]\s*$", timeout_ops=15) as conn:
+        with GenericDriver(**my_device, comms_prompt_pattern=r"^\S{0,700}[#>$~@:\]]\s*$", timeout_ops=20) as conn:
             time.sleep(0.1)
             hname = conn.get_prompt().strip()
             time.sleep(0.1)
@@ -713,7 +714,7 @@ def collect_device_data(device, commands, overwrite, date, cnf_path, hostnames):
     out_name = device['host'] + "_" + hostname + '.log'
 
     try:
-        with Scrapli(**device, timeout_ops=180) as ssh:
+        with Scrapli(**device, timeout_ops=TIMEOUT_OPS) as ssh:
 
             if overwrite:
                 rewrite_out_file(cnf_path, out_name, "Data collected: " + date + "\n")
@@ -780,7 +781,7 @@ def collect_device_backup(device, hostnames, backups_path_now):
             raise
 
     try:
-        with Scrapli(**device, timeout_ops=180) as ssh:
+        with Scrapli(**device, timeout_ops=TIMEOUT_OPS) as ssh:
             if device['platform'] == 'edgecore_sonic':
                 time.sleep(0.2)
                 reply = _backup_send(ssh, 'show runningconfiguration all')
@@ -858,7 +859,7 @@ def start():
         comm_file_path_specified = True
 
     if namespace.overwrite:
-        print("          ... files will be overwritten - you'll find just last result in OUTPUT_FOLDER")
+        print("          ... files will be overwritten - you'll find just last result in OUTPUT_FOLDER:" + OUTPUT_FOLDER)
         overwrite = True
     else:
         print("          ... each set of files will be saved in separate folder - see the dates on folder names in OUTPUT_FOLDER folder and get a warning for disk space")
@@ -869,7 +870,7 @@ def start():
         save_backups = False
         days_backups = 0
     elif namespace.backup_configs > 0:
-        print("          ... config files will be collected and overwritten - you'll find result in BACKUP_CONFIG_FOLDER folder")
+        print("          ... config files will be collected for " + str(namespace.backup_configs) + " days. You'll find result in BACKUP_CONFIG_FOLDER folder:" + BACKUP_CONFIG_FOLDER)
         save_backups = True
         days_backups = namespace.backup_configs
     else:
@@ -878,6 +879,12 @@ def start():
         days_backups = 0
 
     print("          ... parallel connections per phase: " + str(max_workers))
+    print("          ... will use ssh transport: " + TRANSPORT)
+    print("          ... ssh socket (connection) timeout is: " + str(TIMEOUT_SOCKET))
+    print("          ... ssh transport timeout is: " + str(TIMEOUT_TRANSPORT))
+    print("          ... ssh operation (check if long output fail) timeout is: " + str(TIMEOUT_OPS))
+    print("          ... working directory is: " + str(WORKING_DIRECTORY))
+    print("          ... scrapli debug log: " + str(SCRAPLI_DEBUG_LOG))
 
     start_time = datetime.now()
     date = str(start_time.date()) + "-" + str(start_time.strftime("%H-%M-%S"))
