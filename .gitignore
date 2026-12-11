@@ -12,3 +12,5 @@ output
 /commands.txt
 /devices_*.txt
 /__pycache__
+.vscode/launch.json
+.vscode/settings.json
